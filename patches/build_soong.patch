@@ -1,0 +1,147 @@
+diff --git a/android/config.go b/android/config.go
+index 1440cc1..1b1b0ad 100644
+--- a/android/config.go
++++ b/android/config.go
+@@ -2587,7 +2587,7 @@ func (c *config) ApexBootJars() ConfiguredJarList {
+ }
+ 
+ func (c *config) RBEWrapper() string {
+-	return c.GetenvWithDefault("RBE_WRAPPER", remoteexec.DefaultWrapperPath)
++	return c.GetenvWithDefault("RBE_WRAPPER", remoteexec.DefaultWrapperPath+" -canonicalize_working_dir")
+ }
+ 
+ // UseHostMusl returns true if the host target has been configured to build against musl libc.
+diff --git a/android/defs.go b/android/defs.go
+index 6425013..276df38 100644
+--- a/android/defs.go
++++ b/android/defs.go
+@@ -200,6 +200,11 @@ var (
+ 	highmemPool = blueprint.NewBuiltinPool("highmem_pool")
+ )
+ 
++// HighmemPool returns the pool used to limit processes that need significant RAM.
++func HighmemPool() blueprint.Pool {
++	return highmemPool
++}
++
+ var (
+ 	initToyboxTool = func(name string) func(PathContext) blueprint.HostToolParams {
+ 		return func(pc PathContext) blueprint.HostToolParams {
+diff --git a/android/package_ctx.go b/android/package_ctx.go
+index 5983430..f92038e 100644
+--- a/android/package_ctx.go
++++ b/android/package_ctx.go
+@@ -286,9 +286,11 @@ func (p PackageContext) RemoteStaticRules(name string, ruleParams blueprint.Rule
+ // rule is a locally executable rule and the second rule is a remotely executable rule. This
+ // function supports multiple remote execution wrappers placed in the template when commands are
+ // chained together with &&. commonArgs are args used for both the local and remotely executable
+-// rules. reArgs are args used only for remote execution.
++// rules. reArgs are args used only for remote execution. A Pool set in ruleParams only applies to
++// the locally executable rule.
+ func (p PackageContext) MultiCommandRemoteStaticRules(name string, ruleParams blueprint.RuleParams, reParams map[string]*remoteexec.REParams, commonArgs []string, reArgs []string) (blueprint.Rule, blueprint.Rule) {
+ 	ruleParamsRE := ruleParams
++	ruleParamsRE.Pool = nil
+ 	for k, v := range reParams {
+ 		ruleParams.Command = strings.ReplaceAll(ruleParams.Command, k, "")
+ 		ruleParamsRE.Command = strings.ReplaceAll(ruleParamsRE.Command, k, v.Template())
+diff --git a/cmd/soong_build/main.go b/cmd/soong_build/main.go
+index 335d3d8..e2538b0 100644
+--- a/cmd/soong_build/main.go
++++ b/cmd/soong_build/main.go
+@@ -22,6 +22,7 @@ import (
+ 	"os"
+ 	"path/filepath"
+ 	"runtime"
++	"runtime/debug"
+ 	"strings"
+ 	"time"
+ 
+@@ -314,6 +315,8 @@ func parseAvailableEnv() map[string]string {
+ }
+ 
+ func main() {
++	debug.SetMemoryLimit(55 * 1024 * 1024 * 1024)
++	debug.SetGCPercent(25)
+ 	flag.Parse()
+ 
+ 	if cmdlineArgs.Memprofile == "" {
+diff --git a/docs/rbe.json b/docs/rbe.json
+index f6ff107..964dbda 100644
+--- a/docs/rbe.json
++++ b/docs/rbe.json
+@@ -13,7 +13,7 @@
+         "RBE_instance": "[replace with your RBE instance]",
+         "RBE_service": "[replace with your RBE service endpoint]",
+ 
+-        "RBE_DIR": "prebuilts/remoteexecution-client/live",
++        "RBE_DIR": "prebuilts/remoteexecution-client/buildbuddyfix",
+ 
+         "RBE_use_application_default_credentials": "true",
+ 
+diff --git a/java/dex.go b/java/dex.go
+index d154481..273ee4f 100644
+--- a/java/dex.go
++++ b/java/dex.go
+@@ -405,6 +405,7 @@ var d8IncR8, d8IncR8RE = pctx.MultiCommandRemoteStaticRules("d8Incr8",
+ 			`if [ -f "$out.deps.pc_state.new" ]; then mv "$out.deps.pc_state.new" "$out.deps.pc_state" && ` +
+ 			`rm -rf $out.deps.pc_state.new; fi && ` +
+ 			`rm -f "$outDir"/classes*.dex "$outDir/classes.dex.jar" `,
++		Pool: android.HighmemPool(),
+ 		CommandDeps: []string{
+ 			"${config.IncrementalDexInputCmd}",
+ 			"${config.D8Cmd}",
+@@ -511,6 +512,7 @@ var d8r8, d8r8RE = pctx.MultiCommandRemoteStaticRules("d8r8",
+ 			`$zipTemplate${config.SoongZipCmd} $zipFlags -o $outDir/classes.dex.jar -C $outDir -f "$outDir/classes*.dex" && ` +
+ 			`${config.MergeZipsCmd} -D -stripFile "**/*.class" $mergeZipsFlags $out $outDir/classes.dex.jar $in && ` +
+ 			`rm -f "$outDir"/classes*.dex "$outDir/classes.dex.jar" `,
++		Pool: android.HighmemPool(),
+ 		CommandDeps: []string{
+ 			"${config.D8Cmd}",
+ 			"${config.D8Jar}",
+@@ -570,6 +572,7 @@ var r8, r8RE = pctx.MultiCommandRemoteStaticRules("r8",
+ 			`rm -f "$outDir"/classes*.dex "$outDir/classes.dex.jar"`,
+ 		Depfile: "${out}.d",
+ 		Deps:    blueprint.DepsGCC,
++		Pool:    android.HighmemPool(),
+ 		CommandDeps: []string{
+ 			"${config.R8Cmd}",
+ 			"${config.R8Jar}",
+diff --git a/remoteexec/remoteexec.go b/remoteexec/remoteexec.go
+index 8294c3f..e8855ab 100644
+--- a/remoteexec/remoteexec.go
++++ b/remoteexec/remoteexec.go
+@@ -33,7 +33,7 @@ const (
+ 	DefaultImage = "docker://gcr.io/androidbuild-re-dockerimage/android-build-remoteexec-image@sha256:1eb7f64b9e17102b970bd7a1af7daaebdb01c3fb777715899ef462d6c6d01a45"
+ 
+ 	// DefaultWrapperPath is the default path to the remote execution wrapper.
+-	DefaultWrapperPath = "prebuilts/remoteexecution-client/live/rewrapper"
++	DefaultWrapperPath = "prebuilts/remoteexecution-client/buildbuddyfix/rewrapper"
+ 
+ 	// DefaultPool is the name of the pool to use for remote execution when none is specified.
+ 	DefaultPool = "default"
+diff --git a/remoteexec/remoteexec_test.go b/remoteexec/remoteexec_test.go
+index 3686316..ec114d1 100644
+--- a/remoteexec/remoteexec_test.go
++++ b/remoteexec/remoteexec_test.go
+@@ -74,7 +74,7 @@ func TestNoVarTemplate(t *testing.T) {
+ 			PoolKey:           "default",
+ 		},
+ 	}
+-	want := fmt.Sprintf("prebuilts/remoteexecution-client/live/rewrapper --labels=compiler=clang,lang=cpp,type=compile --platform=\"Pool=default,container-image=%s\" --exec_strategy=local --inputs=$in --output_files=$out --env_var_allowlist=LANG,LC_MESSAGES,PYTHONDONTWRITEBYTECODE -- ", DefaultImage)
++	want := fmt.Sprintf("prebuilts/remoteexecution-client/buildbuddyfix/rewrapper --labels=compiler=clang,lang=cpp,type=compile --platform=\"Pool=default,container-image=%s\" --exec_strategy=local --inputs=$in --output_files=$out --env_var_allowlist=LANG,LC_MESSAGES,PYTHONDONTWRITEBYTECODE -- ", DefaultImage)
+ 	if got := params.NoVarTemplate(DefaultWrapperPath); got != want {
+ 		t.Errorf("NoVarTemplate() returned\n%s\nwant\n%s", got, want)
+ 	}
+diff --git a/ui/build/config.go b/ui/build/config.go
+index 1d44886..bd8c78d 100644
+--- a/ui/build/config.go
++++ b/ui/build/config.go
+@@ -1809,7 +1809,7 @@ func (c *configImpl) rbeDir() string {
+ 	if v, ok := c.environ.Get("RBE_DIR"); ok {
+ 		return v
+ 	}
+-	return "prebuilts/remoteexecution-client/live/"
++	return "prebuilts/remoteexecution-client/buildbuddyfix/"
+ }
+ 
+ func (c *configImpl) rbeReproxy() string {

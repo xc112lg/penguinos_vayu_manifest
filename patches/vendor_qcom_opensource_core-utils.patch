@@ -1,0 +1,30 @@
+diff --git a/build/AndroidBoardCommon.mk b/build/AndroidBoardCommon.mk
+index fa5ae5a..f2a672a 100644
+--- a/build/AndroidBoardCommon.mk
++++ b/build/AndroidBoardCommon.mk
+@@ -29,12 +29,13 @@ $(call symlink-file,,/system_dlkm/lib/modules,$(TARGET_OUT)/lib/modules)
+ ALL_DEFAULT_INSTALLED_MODULES += $(TARGET_OUT)/lib/modules
+ endif
+ 
+-ALL_DEFAULT_INSTALLED_MODULES += $(FIRMWARE_MOUNT_POINT) \
+-				 $(BT_FIRMWARE_MOUNT_POINT) \
+-				 $(DSP_MOUNT_POINT) \
+-				 $(SOCCP_FIRMWARE_MOUNT_POINT) \
++ALL_DEFAULT_INSTALLED_MODULES += $(SOCCP_FIRMWARE_MOUNT_POINT) \
+ 				 $(DCP_FIRMWARE_MOUNT_POINT)
+ 
++# vayu installs these directories through its Soong mkdir modules.
++ifneq ($(TARGET_PRODUCT),aospa_vayu)
++ALL_DEFAULT_INSTALLED_MODULES += $(FIRMWARE_MOUNT_POINT) $(BT_FIRMWARE_MOUNT_POINT) $(DSP_MOUNT_POINT)
++
+ $(FIRMWARE_MOUNT_POINT):
+ 	@echo "Creating $(FIRMWARE_MOUNT_POINT)"
+ 	@mkdir -p $(TARGET_OUT_VENDOR)/firmware_mnt
+@@ -55,6 +56,7 @@ $(DSP_MOUNT_POINT):
+ ifneq ($(TARGET_MOUNT_POINTS_SYMLINKS),false)
+ 	@ln -sf /vendor/dsp $(TARGET_ROOT_OUT)/dsp
+ endif
++endif
+ 
+ $(PERSIST_MOUNT_POINT):
+ 	@echo "Creating $(PERSIST_MOUNT_POINT)"

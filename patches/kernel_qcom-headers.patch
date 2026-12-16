@@ -1,0 +1,14 @@
+diff --git a/Android.bp b/Android.bp
+index 79fe234..e1cf7cc 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -3,3 +3,9 @@ kernel_headers {
+     vendor_available: true,
+     recovery_available: true,
+ }
++
++kernel_headers {
++    name: "generated_kernel_headers",
++    vendor_available: true,
++    recovery_available: true,
++}

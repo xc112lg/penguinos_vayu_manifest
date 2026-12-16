@@ -1,0 +1,18 @@
+diff --git a/qcwcn/wpa_supplicant_8_lib/Android.mk b/qcwcn/wpa_supplicant_8_lib/Android.mk
+index 45661cd..de1b815 100644
+--- a/qcwcn/wpa_supplicant_8_lib/Android.mk
++++ b/qcwcn/wpa_supplicant_8_lib/Android.mk
+@@ -15,6 +15,8 @@
+ #
+ LOCAL_PATH := $(call my-dir)
+ 
++# Products that export this namespace already get the Soong module.
++ifeq ($(filter $(LOCAL_PATH),$(PRODUCT_SOONG_NAMESPACES)),)
+ ifeq ($(WPA_SUPPLICANT_VERSION),VER_0_8_X)
+ 
+ ifneq ($(BOARD_WPA_SUPPLICANT_DRIVER),)
+@@ -78,3 +80,4 @@ include $(BUILD_STATIC_LIBRARY)
+ ########################
+ 
+ endif
++endif

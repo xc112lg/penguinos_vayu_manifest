@@ -1,0 +1,10 @@
+diff --git a/Android.bp b/Android.bp
+index ad6d5eb..9515b25 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -1,5 +1,2 @@
+ soong_namespace {
+-    imports: [
+-        "vendor/qcom/opensource/commonsys-intf/display"
+-    ],
+ }

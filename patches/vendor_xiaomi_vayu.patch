@@ -1,0 +1,30 @@
+diff --git a/Android.bp b/Android.bp
+index 20e29fc..6e98963 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -9,10 +9,6 @@ soong_namespace {
+         "hardware/xiaomi",
+         "hardware/qcom-caf/common/libqti-perfd-client",
+         "vendor/qcom/opensource/display",
+-        "hardware/qcom-caf/wlan",
+-        "vendor/qcom/opensource/commonsys-intf/display",
+-        "vendor/qcom/opensource/commonsys/display",
+-        "vendor/qcom/opensource/dataservices",
+     ],
+ }
+ 
+@@ -17310,6 +17306,14 @@ android_app_import {
+     soc_specific: true,
+ }
+ 
++install_symlink {
++    name: "CneApp.libvndfwk_detect_jni.qti_symlink",
++    vendor: true,
++    installed_location: "app/CneApp/lib/arm64/libvndfwk_detect_jni.qti.so",
++    symlink_target: "/vendor/lib64/libvndfwk_detect_jni.qti.so",
++    required: ["libvndfwk_detect_jni.qti.vendor"],
++}
++
+ android_app_import {
+     name: "CneApp",
+     owner: "xiaomi",

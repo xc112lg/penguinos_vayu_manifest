@@ -1,0 +1,14 @@
+diff --git a/kernel_definitions.mk b/kernel_definitions.mk
+index 6d2c811..5444785 100644
+--- a/kernel_definitions.mk
++++ b/kernel_definitions.mk
+@@ -100,7 +100,9 @@ endif
+ 
+ ifeq ($(TARGET_PREBUILT_KERNEL),)
+ 
++ifneq ($(KERNEL_LLVM_SUPPORT),true)
+ KERNEL_GCC_NOANDROID_CHK := $(shell (echo "int main() {return 0;}" | $(KERNEL_CROSS_COMPILE)gcc -E -mno-android - > /dev/null 2>&1 ; echo $$?))
++endif
+ 
+ ifeq ($(KERNEL_ARCH),arm64)
+ CLANG_ARCH := aarch64-linux-gnu-

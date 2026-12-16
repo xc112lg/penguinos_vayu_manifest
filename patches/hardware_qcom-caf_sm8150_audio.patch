@@ -1,0 +1,31 @@
+diff --git a/hal/audio_extn/Android.bp b/hal/audio_extn/Android.bp
+index 5c86099..52dfede 100644
+--- a/hal/audio_extn/Android.bp
++++ b/hal/audio_extn/Android.bp
+@@ -51,26 +51,6 @@ cc_library_shared {
+     ],
+ }
+ 
+-cc_library_shared {
+-    name: "libssrec",
+-    defaults: ["qtiaudio_extn_defaults"],
+-    vendor: true,
+-
+-    srcs: [
+-        "ssr.c",
+-        "device_utils.c",
+-    ],
+-
+-    cflags: [
+-        "-D_OSS",
+-    ],
+-
+-    shared_libs: [
+-        "libprocessgroup",
+-        "libtinyalsa",
+-    ],
+-}
+-
+ cc_library_shared {
+     name: "libhdmiedid",
+     defaults: ["qtiaudio_extn_defaults"],
