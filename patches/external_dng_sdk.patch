@@ -1,0 +1,24 @@
+diff --git a/source/dng_area_task.cpp b/source/dng_area_task.cpp
+index 21a9401..2fc90bc 100644
+--- a/source/dng_area_task.cpp
++++ b/source/dng_area_task.cpp
+@@ -200,0 +201,8 @@ dng_point dng_area_task::FindTileSize (const dng_rect &area) const
++void dng_area_task::ProcessOnThread (uint32 threadIndex,
++									 const dng_rect &area,
++									 const dng_point &tileSize,
++									 dng_abort_sniffer *sniffer)
++	{
++	ProcessOnThread (threadIndex, area, tileSize, sniffer, nullptr);
++	}
++
+diff --git a/source/dng_area_task.h b/source/dng_area_task.h
+index 0bd24d4..a30e8f1 100644
+--- a/source/dng_area_task.h
++++ b/source/dng_area_task.h
+@@ -236,0 +237,6 @@ class dng_area_task
++		// Keep the legacy entry point used by vendor camera components.
++		void ProcessOnThread (uint32 threadIndex,
++							  const dng_rect &area,
++							  const dng_point &tileSize,
++							  dng_abort_sniffer *sniffer);
++
