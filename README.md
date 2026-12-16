@@ -2,12 +2,9 @@
 
 This manifest brings up PenguinOS Celerity for the POCO X3 Pro (`vayu`). It uses the original `derp17` vendor and kernel projects, the PenguinOS device tree, and a local patch series for the ROM and Qualcomm projects.
 
-Both repositories are private. Authenticate Git with an account that can read them before syncing.
-
 ```sh
 mkdir penguinos-vayu
 cd penguinos-vayu
-gh auth setup-git
 repo init -u https://github.com/Project-PenguinOS/manifest.git -b celerity --git-lfs --depth=1
 git clone --branch celerity https://github.com/xc112lg/penguinos_vayu_manifest.git .repo/local_manifests
 repo sync -c -j40 --force-sync --no-clone-bundle --no-tags --prune --optimized-fetch
